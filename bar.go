@@ -202,8 +202,9 @@ func (b *Bar) DecoratorAverageAdjust(start time.Time) error {
 	return nil
 }
 
-// EnableTriggerComplete enables triggering complete event for bar
-// which was constructed with `total <= 0`. Completion is triggered
+// EnableTriggerComplete enables triggering completion event either for bar that
+// was constructed with `total <= 0` or for bar that had its total updated by
+// calling `(*Bar).SetTotal(int64, false)` afterwards. Completion is triggered
 // right away on `current == total` state at the moment of call.
 func (b *Bar) EnableTriggerComplete() {
 	select {
@@ -219,8 +220,10 @@ func (b *Bar) EnableTriggerComplete() {
 
 // SetTotal sets total to an arbitrary value. If `total` is negative value
 // it's equivalent to `(*Bar).SetTotal((*Bar).Current(), bool)` but faster.
-// Completion is triggered right away on `forceComplete == true` even in
-// `total == 0` case.
+// Completion is triggered right away on `forceComplete == true` otherwise
+// there is need to call `(*Bar).EnableTriggerComplete()` afterwards. In other
+// words every `(*Bar).SetTotal` if called with `forceComplete == false` needs
+// subsequent `(*Bar).EnableTriggerComplete()` call.
 func (b *Bar) SetTotal(total int64, forceComplete bool) {
 	select {
 	case b.operateState <- func(s *bState) {
