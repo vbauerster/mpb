@@ -211,7 +211,7 @@ func (b *Bar) EnableTriggerComplete() {
 	case b.operateState <- func(s *bState) {
 		s.total0 = max(cmp.Or(s.total1, s.total0), 0)
 		if s.completed() {
-			b.done()
+			b.finish()
 		}
 	}:
 	case <-b.ctx.Done():
@@ -235,7 +235,7 @@ func (b *Bar) SetTotal(total int64, forceComplete bool) {
 		if forceComplete {
 			s.total0, s.current = s.total1, s.total1
 			if s.completed() {
-				b.done()
+				b.finish()
 			}
 		}
 	}:
@@ -252,7 +252,7 @@ func (b *Bar) SetCurrent(current int64) {
 	case b.operateState <- func(s *bState) {
 		s.current = current
 		if s.completed() {
-			b.done()
+			b.finish()
 		}
 	}:
 	case <-b.ctx.Done():
@@ -275,7 +275,7 @@ func (b *Bar) IncrInt64(n int64) {
 	case b.operateState <- func(s *bState) {
 		s.current += n
 		if s.completed() {
-			b.done()
+			b.finish()
 		}
 	}:
 	case <-b.ctx.Done():
@@ -299,7 +299,7 @@ func (b *Bar) EwmaIncrInt64(n int64, iterDur time.Duration) {
 	case b.operateState <- func(s *bState) {
 		s.current += n
 		if s.completed() {
-			b.done()
+			b.finish()
 		}
 	}:
 		for _, d := range b.ewmaDecorators {
@@ -321,7 +321,7 @@ func (b *Bar) EwmaSetCurrent(current int64, iterDur time.Duration) {
 		n := current - s.current
 		s.current += n
 		if s.completed() {
-			b.done()
+			b.finish()
 		}
 		ch <- n
 	}:
@@ -351,7 +351,7 @@ func (b *Bar) Abort(drop bool) {
 		}
 		s.aborted = true
 		s.rmOnComplete = drop
-		b.done()
+		b.finish()
 	}:
 	case <-b.ctx.Done():
 	}
@@ -463,7 +463,7 @@ func (b *Bar) wSyncTable() decorSyncTable {
 	}
 }
 
-func (b *Bar) done() {
+func (b *Bar) finish() {
 	if b.container.noRenderMode {
 		b.cancel()
 	} else {
