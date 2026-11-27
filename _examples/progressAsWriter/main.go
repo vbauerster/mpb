@@ -19,11 +19,20 @@ func main() {
 	p := mpb.New(
 		mpb.WithWidth(64),
 		mpb.WithShutdownNotifier(done),
-		mpb.WithWaitGroup(&bwg),
 	)
 
 	log.SetOutput(p)
 
+	// trick to have an empty line gap between bars and logs
+	nopBar := p.New(0, nil)
+	go func() {
+		bwg.Wait()
+		log.Println("completing nop bar")
+		nopBar.EnableTriggerComplete()
+		p.Wait()
+	}()
+
+	// log noise goroutine
 	go func() {
 		defer close(exit)
 		for {
@@ -33,16 +42,14 @@ func main() {
 				// std logger would ignore any errors silently
 				// 3rd party loggers may behave differently
 				// see https://github.com/vbauerster/mpb/issues/141
-				log.Println("all done")
+				log.Println("this line is never expected to be printed")
 				return
 			default:
 				log.Println("waiting for done")
-				time.Sleep(150 * time.Millisecond)
+				time.Sleep(200 * time.Millisecond)
 			}
 		}
 	}()
-
-	nopBar := p.New(0, nil)
 
 	for i := range numBars {
 		name := fmt.Sprintf("Bar#%d:", i)
@@ -59,7 +66,10 @@ func main() {
 		)
 		// simulating some work
 		go func() {
-			defer bwg.Done()
+			defer func() {
+				log.Println(name, "done")
+				bwg.Done()
+			}()
 			rng := rand.New(rand.NewSource(time.Now().UnixNano()))
 			max := 100 * time.Millisecond
 			for range total {
@@ -70,13 +80,8 @@ func main() {
 				// we need to call EwmaIncrement to fulfill ewma decorator's contract
 				bar.EwmaIncrement(time.Since(start))
 			}
-			log.Println(name, "done")
 		}()
 	}
 
-	log.Println("completing nop bar")
-	nopBar.EnableTriggerComplete()
-
-	p.Wait()
-	<-exit // make sure that line 36 was really called
+	<-exit
 }
