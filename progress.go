@@ -46,7 +46,7 @@ type Progress struct {
 
 // pState holds bars in its priorityQueue, it gets passed to (*Progress).serve monitor goroutine.
 type pState struct {
-	hm          heapManager
+	hm          barHeapClient
 	idCount     int
 	popPriority int
 
@@ -105,10 +105,13 @@ func NewWithContext(ctx context.Context, options ...ContainerOption) *Progress {
 		s.cwriter = cupwriter.New(s.output, s.forceTTY)
 	}
 
+	pwg := new(sync.WaitGroup)
+	s.hm = newBarHeapManager(pwg, s)
+
 	p := &Progress{
 		ctx:          ctx,
 		cancel:       cancel,
-		pwg:          new(sync.WaitGroup),
+		pwg:          pwg,
 		bwg:          new(sync.WaitGroup),
 		operateState: make(chan func(*pState)),
 		interceptIO:  make(chan func(io.Writer)),
@@ -128,9 +131,7 @@ func NewWithContext(ctx context.Context, options ...ContainerOption) *Progress {
 		refreshStrategy = (*Progress).nopRefreshListener
 	}
 
-	p.pwg.Add(3)
-	s.hm = make(heapManager, cmp.Or(s.hmQueueLen, defaultHmQueueLength))
-	go s.hm.run(p.pwg, s.shutdownNotifier, s.depleteHeap)
+	pwg.Add(2)
 	go p.serve(s)
 	go refreshStrategy(p, s)
 	return p

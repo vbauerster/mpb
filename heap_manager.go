@@ -1,6 +1,7 @@
 package mpb
 
 import (
+	"cmp"
 	"container/heap"
 	"errors"
 	"iter"
@@ -9,7 +10,8 @@ import (
 	"github.com/vbauerster/mpb/v8/decor"
 )
 
-type heapManager chan heapRequest
+type barHeapServer <-chan heapRequest
+type barHeapClient chan<- heapRequest
 
 type heapCmd int
 
@@ -43,7 +45,15 @@ type fixData struct {
 	lazy     bool
 }
 
-func (m heapManager) run(pwg *sync.WaitGroup, shutdown <-chan any, depleteHeap chan<- *Bar) {
+func newBarHeapManager(pwg *sync.WaitGroup, ps *pState) barHeapClient {
+	pwg.Add(1)
+	ch := make(chan heapRequest, cmp.Or(ps.hmQueueLen, defaultHmQueueLength))
+	server := barHeapServer(ch)
+	go server.serve(pwg, ps.shutdownNotifier, ps.depleteHeap)
+	return barHeapClient(ch)
+}
+
+func (m barHeapServer) serve(pwg *sync.WaitGroup, shutdown <-chan any, depleteHeap chan<- *Bar) {
 	var bHeap barHeap
 	var sync bool
 	var prevLen int
@@ -129,11 +139,11 @@ func (m heapManager) run(pwg *sync.WaitGroup, shutdown <-chan any, depleteHeap c
 	}
 }
 
-func (m heapManager) sync() {
+func (m barHeapClient) sync() {
 	m <- heapRequest{cmd: h_sync}
 }
 
-func (m heapManager) push(bar *Bar, sync bool, offload chan<- heapRequest) {
+func (m barHeapClient) push(bar *Bar, sync bool, offload chan<- heapRequest) {
 	req := heapRequest{cmd: h_push, data: pushData{
 		bar:  bar,
 		sync: sync,
@@ -151,7 +161,7 @@ func (m heapManager) push(bar *Bar, sync bool, offload chan<- heapRequest) {
 	}
 }
 
-func (m heapManager) render(width int, offload <-chan heapRequest) iter.Seq[*Bar] {
+func (m barHeapClient) render(width int, offload <-chan heapRequest) iter.Seq[*Bar] {
 	if offload == nil {
 		panic(errors.New("expected non nil offload chan heapRequest"))
 	}
@@ -164,11 +174,11 @@ func (m heapManager) render(width int, offload <-chan heapRequest) iter.Seq[*Bar
 	return <-seqCh
 }
 
-func (m heapManager) iter(seqCh chan<- iter.Seq[*Bar]) {
+func (m barHeapClient) iter(seqCh chan<- iter.Seq[*Bar]) {
 	m <- heapRequest{cmd: h_iter, data: seqCh}
 }
 
-func (m heapManager) fix(b *Bar, priority int, lazy bool) {
+func (m barHeapClient) fix(b *Bar, priority int, lazy bool) {
 	data := fixData{b, priority, lazy}
 	m <- heapRequest{cmd: h_fix, data: data}
 }
