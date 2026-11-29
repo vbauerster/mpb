@@ -46,14 +46,14 @@ type fixData struct {
 }
 
 func newBarHeapManager(pwg *sync.WaitGroup, ps *pState) barHeapClient {
-	pwg.Add(1)
 	ch := make(chan heapRequest, cmp.Or(ps.hmQueueLen, defaultHmQueueLength))
-	server := barHeapServer(ch)
-	go server.serve(pwg, ps.shutdownNotifier, ps.depleteHeap)
+	pwg.Go(func() {
+		barHeapServer(ch).serve(ps.shutdownNotifier, ps.depleteHeap)
+	})
 	return barHeapClient(ch)
 }
 
-func (m barHeapServer) serve(pwg *sync.WaitGroup, shutdown <-chan any, depleteHeap chan<- *Bar) {
+func (m barHeapServer) serve(shutdown <-chan any, depleteHeap chan<- *Bar) {
 	var bHeap barHeap
 	var sync bool
 	var prevLen int
@@ -67,7 +67,6 @@ func (m barHeapServer) serve(pwg *sync.WaitGroup, shutdown <-chan any, depleteHe
 			}
 			close(depleteHeap)
 		}
-		pwg.Done()
 	}()
 
 	for req := range m {
