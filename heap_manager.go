@@ -60,14 +60,14 @@ func (m barHeapServer) serve(shutdown <-chan any, depleteHeap chan<- *Bar) {
 	var pMatrix map[int][]*decor.Sync
 	var aMatrix map[int][]*decor.Sync
 
-	defer func() {
-		if depleteHeap != nil {
+	if depleteHeap != nil {
+		defer func() {
 			for bHeap.Len() != 0 {
 				depleteHeap <- heap.Pop(&bHeap).(*Bar)
 			}
 			close(depleteHeap)
-		}
-	}()
+		}()
+	}
 
 	for req := range m {
 		switch req.cmd {
