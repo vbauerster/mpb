@@ -295,8 +295,8 @@ func (p *Progress) serve(s *pState) {
 			s.uwg.Wait() // wait for user wg
 		}
 		p.bwg.Wait()
-		close(s.hm)
 		close(s.shutdownNotifier)
+		close(s.hm)
 		p.pwg.Done()
 	}()
 
