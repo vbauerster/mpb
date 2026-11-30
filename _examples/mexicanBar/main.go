@@ -1,18 +1,22 @@
 package main
 
 import (
-	"math/rand"
+	"math/rand/v2"
 	"time"
 
 	"github.com/vbauerster/mpb/v8"
 	"github.com/vbauerster/mpb/v8/decor"
 )
 
+const (
+	total    = 100
+	maxSleep = 100 * time.Millisecond
+)
+
 func main() {
 	// initialize progress container, with custom width
 	p := mpb.New(mpb.WithWidth(80))
 
-	total := 100
 	name := "Complex Filler:"
 	bs := mpb.BarStyle()
 	bs = bs.LboundMeta(func(s string) string {
@@ -31,14 +35,13 @@ func main() {
 	bs = bs.RboundMeta(func(s string) string {
 		return "\033[34m" + s + "\033[0m" // blue
 	})
-	bar := p.New(int64(total), bs,
+	bar := p.New(total, bs,
 		mpb.PrependDecorators(decor.Name(name)),
 		mpb.AppendDecorators(decor.Percentage()),
 	)
 	// simulating some work
-	max := 100 * time.Millisecond
 	for range total {
-		time.Sleep(time.Duration(rand.Intn(10)+1) * max / 10)
+		time.Sleep(time.Duration(rand.IntN(10)+1) * maxSleep / 10)
 		bar.Increment()
 	}
 	// wait for our bar to complete

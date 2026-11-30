@@ -3,7 +3,7 @@ package main
 import (
 	"fmt"
 	"io"
-	"math/rand"
+	"math/rand/v2"
 	"slices"
 	"sync/atomic"
 	"time"
@@ -12,7 +12,10 @@ import (
 	"github.com/vbauerster/mpb/v8/decor"
 )
 
-const numTasks = 4
+const (
+	numTasks = 4
+	maxSleep = 100 * time.Millisecond
+)
 
 var curTask, doneTasks atomic.Uint32
 
@@ -23,27 +26,29 @@ type task struct {
 }
 
 func main() {
-
 	var tasks []*task
-
 	for i := range numTasks {
 		task := &task{
-			id:    uint32(i),
-			total: rand.Int63n(666) + 100,
+			id:    uint32(i + 1),
+			total: max(1, rand.Int64N(10)) * 11,
 		}
 		tasks = append(tasks, task)
 	}
 
 	p := mpb.New()
-
 	fillers := toBarFillers(tasks)
 
+	optional := func(i int) mpb.BarOption {
+		if i > 0 {
+			return mpb.BarQueueAfter(tasks[i-1].bar)
+		}
+		return nil
+	}
+
 	for i := range numTasks {
-		bar := p.AddBar(tasks[i].total,
+		tasks[i].bar = p.AddBar(tasks[i].total,
+			optional(i),
 			mpb.BarTopExtender(fillers...),
-			mpb.BarFuncOptional(func() mpb.BarOption {
-				return mpb.BarQueueAfter(tasks[i-1].bar)
-			}, i != 0),
 			mpb.PrependDecorators(
 				decor.Name("current:", decor.WCSyncWidthR),
 			),
@@ -51,7 +56,6 @@ func main() {
 				decor.Percentage(decor.WCSyncWidth),
 			),
 		)
-		tasks[i].bar = bar
 	}
 
 	tb := p.AddBar(numTasks,
@@ -65,13 +69,12 @@ func main() {
 		),
 	)
 
-	max := 100 * time.Millisecond
 	for _, t := range tasks {
 		curTask.Store(t.id)
-		for !t.bar.Completed() {
-			n := rand.Int63n(10) + 1
-			t.bar.IncrInt64(n)
-			time.Sleep(time.Duration(n) * max / 10)
+		t.bar.Increment()
+		for range t.total - 1 {
+			time.Sleep(time.Duration(rand.IntN(10)+1) * maxSleep / 10)
+			t.bar.Increment()
 		}
 		doneTasks.Add(1)
 		tb.IncrBy(1)

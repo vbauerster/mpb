@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
-	"math/rand"
+	"math/rand/v2"
 	"sync"
 	"time"
 
@@ -12,26 +12,30 @@ import (
 	"github.com/vbauerster/mpb/v8/decor"
 )
 
+const (
+	total    = 100
+	numBars  = 3
+	maxSleep = 100 * time.Millisecond
+)
+
 func main() {
 	p := mpb.New()
-
-	total, numBars := 100, 3
 	err := new(errorWrapper)
 	timer := time.AfterFunc(2*time.Second, func() {
-		err.set(errors.New("timeout"), rand.Intn(numBars))
+		err.set(errors.New("timeout"), rand.IntN(numBars))
 	})
 	defer timer.Stop()
 
 	for i := range numBars {
 		msgCh := make(chan string, 1)
-		bar := p.AddBar(int64(total),
+		bar := p.AddBar(total,
 			mpb.PrependDecorators(newTitleDecorator(fmt.Sprintf("Bar#%d:", i), msgCh, 16)),
 			mpb.AppendDecorators(decor.Percentage(decor.WCSyncWidth)),
 		)
 		// simulating some work
+		rng := rand.New(rand.NewPCG(uint64(i+1), uint64(i+2)))
 		barID := i
 		go func() {
-			max := 100 * time.Millisecond
 			for i := 0; i < total; i++ {
 				if err.check(barID) {
 					msgCh <- fmt.Sprintf("%s at %d, retrying...", err.Error(), i)
@@ -40,7 +44,7 @@ func main() {
 					bar.SetRefill(int64(i))
 					continue
 				}
-				time.Sleep(time.Duration(rand.Intn(10)+1) * max / 10)
+				time.Sleep(time.Duration(rng.IntN(10)+1) * maxSleep / 10)
 				bar.Increment()
 			}
 		}()

@@ -2,12 +2,14 @@ package main
 
 import (
 	"io"
-	"math/rand"
+	"math/rand/v2"
 	"time"
 
 	"github.com/vbauerster/mpb/v8"
 	"github.com/vbauerster/mpb/v8/decor"
 )
+
+const maxSleep = 100 * time.Millisecond
 
 func main() {
 	p := mpb.New(mpb.WithWidth(64))
@@ -21,7 +23,6 @@ func main() {
 	)
 
 	var written int64
-	maxSleep := 100 * time.Millisecond
 	read := makeStream(200)
 	for {
 		n, err := read()
@@ -36,7 +37,7 @@ func main() {
 		//      we're still streaming and this is just a running estimate.
 		bar.SetTotal(written+1024, false)
 		bar.IncrBy(n)
-		time.Sleep(time.Duration(rand.Intn(10)+1) * maxSleep / 10)
+		time.Sleep(time.Duration(rand.IntN(10)+1) * maxSleep / 10)
 	}
 
 	// Now that we know the exact total, set it with `true` to trigger
@@ -52,6 +53,6 @@ func makeStream(limit int) func() (int, error) {
 			return 0, io.EOF
 		}
 		limit--
-		return rand.Intn(1024) + 1, nil
+		return rand.IntN(1024) + 1, nil
 	}
 }

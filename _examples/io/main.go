@@ -1,16 +1,20 @@
 package main
 
 import (
-	"crypto/rand"
+	crand "crypto/rand"
 	"io"
+	"math/rand/v2"
 	"time"
 
 	"github.com/vbauerster/mpb/v8"
 	"github.com/vbauerster/mpb/v8/decor"
 )
 
-const size = 16
-const ewmaAge = 30
+const (
+	size     = 16
+	ewmaAge  = 30
+	maxSleep = 100 * time.Millisecond
+)
 
 func main() {
 	var total int64 = size * 1024 * 1024
@@ -19,11 +23,11 @@ func main() {
 
 	go func() {
 		for range 1024 {
-			_, err := io.CopyN(w, rand.Reader, size*1024)
+			_, err := io.CopyN(w, crand.Reader, size*1024)
 			if err != nil {
 				panic(err)
 			}
-			time.Sleep(time.Second / 11)
+			time.Sleep(time.Duration(rand.IntN(10)+1) * maxSleep / 10)
 		}
 		_ = w.Close()
 	}()

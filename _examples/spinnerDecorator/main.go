@@ -2,7 +2,7 @@ package main
 
 import (
 	"fmt"
-	"math/rand"
+	"math/rand/v2"
 	"sync"
 	"time"
 
@@ -10,16 +10,22 @@ import (
 	"github.com/vbauerster/mpb/v8/decor"
 )
 
+const (
+	total    = 100
+	numBars  = 3
+	maxSleep = 100 * time.Millisecond
+)
+
 func main() {
-	var wg sync.WaitGroup
-	// passed wg will be accounted at p.Wait() call
-	p := mpb.New(mpb.WithWaitGroup(&wg), mpb.WithWidth(64))
-	total, numBars := 100, 3
-	wg.Add(numBars)
+	wg := new(sync.WaitGroup)
+	p := mpb.New(
+		mpb.WithWidth(64),
+		mpb.WithWaitGroup(wg), // wg will be waited at p.Wait() call
+	)
 
 	for i := range numBars {
 		name := fmt.Sprintf("Bar#%d:", i)
-		bar := p.AddBar(int64(total),
+		bar := p.AddBar(total,
 			mpb.PrependDecorators(
 				// simple name decorator
 				decor.Name(name),
@@ -34,16 +40,15 @@ func main() {
 			),
 		)
 		// simulating some work
-		go func() {
-			defer wg.Done()
-			rng := rand.New(rand.NewSource(time.Now().UnixNano()))
-			max := 100 * time.Millisecond
-			for range total {
-				time.Sleep(time.Duration(rng.Intn(10)+1) * max / 10)
+		wg.Go(func() {
+			rng := rand.New(rand.NewPCG(uint64(i+1), uint64(i+2)))
+			bar.Increment()
+			for range total - 1 {
+				time.Sleep(time.Duration(rng.IntN(10)+1) * maxSleep / 10)
 				bar.Increment()
 			}
-		}()
+		})
 	}
-	// wait for passed wg and for all bars to complete and flush
+
 	p.Wait()
 }

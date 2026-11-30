@@ -1,20 +1,24 @@
 package main
 
 import (
-	"math/rand"
+	"math/rand/v2"
 	"time"
 
 	"github.com/vbauerster/mpb/v8"
 	"github.com/vbauerster/mpb/v8/decor"
 )
 
+const (
+	total    = 100
+	maxSleep = 100 * time.Millisecond
+)
+
 func main() {
 	// initialize progress container, with custom width
 	p := mpb.New(mpb.WithWidth(80))
 
-	total := 100
 	name := "Single Bar:"
-	bar := p.New(int64(total),
+	bar := p.New(total,
 		mpb.BarStyle().Tip(`-`, `\`, `|`, `/`).TipMeta(func(s string) string {
 			return "\033[31m" + s + "\033[0m" // red
 		}),
@@ -22,9 +26,9 @@ func main() {
 		mpb.AppendDecorators(decor.Percentage()),
 	)
 	// simulating some work
-	max := 100 * time.Millisecond
-	for range total {
-		time.Sleep(time.Duration(rand.Intn(10)+1) * max / 10)
+	bar.Increment()
+	for range total - 1 {
+		time.Sleep(time.Duration(rand.IntN(10)+1) * maxSleep / 10)
 		bar.Increment()
 	}
 	// wait for our bar to complete and flush

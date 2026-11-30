@@ -2,20 +2,25 @@ package main
 
 import (
 	"fmt"
-	"math/rand"
+	"math/rand/v2"
 	"time"
 
 	"github.com/vbauerster/mpb/v8"
 	"github.com/vbauerster/mpb/v8/decor"
 )
 
+const (
+	total    = 100
+	numBars  = 4
+	ewmaAge  = 30
+	maxSleep = 100 * time.Millisecond
+)
+
 func main() {
-	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
 	p := mpb.New(mpb.PopCompletedMode())
-	total, numBars := 100, 4
 	for i := range numBars {
 		name := fmt.Sprintf("Bar#%d:", i)
-		bar := p.AddBar(int64(total),
+		bar := p.AddBar(total,
 			mpb.BarFillerOnComplete(fmt.Sprintf("%s has been completed", name)),
 			mpb.BarFillerTrim(),
 			mpb.PrependDecorators(
@@ -24,16 +29,15 @@ func main() {
 			),
 			mpb.AppendDecorators(
 				decor.OnComplete(decor.Name(" "), ""),
-				decor.OnComplete(decor.EwmaETA(decor.ET_STYLE_GO, 30), ""),
+				decor.OnComplete(decor.EwmaETA(decor.ET_STYLE_GO, ewmaAge), ""),
 			),
 		)
 		// simulating some work
-		max := 100 * time.Millisecond
 		for range total {
 			// start variable is solely for EWMA calculation
 			// EWMA's unit of measure is an iteration's duration
 			start := time.Now()
-			time.Sleep(time.Duration(rng.Intn(10)+1) * max / 10)
+			time.Sleep(time.Duration(rand.IntN(10)+1) * maxSleep / 10)
 			// we need to call EwmaIncrement to fulfill ewma decorator's contract
 			bar.EwmaIncrement(time.Since(start))
 		}

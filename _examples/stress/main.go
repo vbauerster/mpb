@@ -3,7 +3,7 @@ package main
 import (
 	"flag"
 	"fmt"
-	"math/rand"
+	"math/rand/v2"
 	"os"
 	"sync"
 	"time"
@@ -13,7 +13,11 @@ import (
 	"github.com/vbauerster/mpb/v8/decor"
 )
 
-const totalBars = 42
+const (
+	totalBars = 42
+	ewmaAge   = 30
+	maxSleep  = 100 * time.Millisecond
+)
 
 var proftype = flag.String("prof", "", "profile type (cpu, mem)")
 
@@ -25,40 +29,34 @@ func main() {
 	case "mem":
 		defer profile.Start(profile.MemProfile, profile.ProfilePath("."), profile.NoShutdownHook).Stop()
 	}
-	var wg sync.WaitGroup
-	// passed wg will be accounted at p.Wait() call
+	wg := new(sync.WaitGroup)
 	p := mpb.New(
-		mpb.WithWaitGroup(&wg),
 		mpb.WithDebugOutput(os.Stderr),
 		mpb.WithQueueLen(totalBars), // totalBars is known ahead of time so overriding default queue len is good idea
+		mpb.WithWaitGroup(wg),       // wg will be waited at p.Wait() call
 	)
-	wg.Add(totalBars)
 
 	for i := range totalBars {
 		name := fmt.Sprintf("Bar#%02d: ", i)
-		total := rand.Intn(320) + 10
-		bar := p.AddBar(int64(total),
+		bar := p.AddBar(max(1, rand.Int64N(10))*11,
 			mpb.PrependDecorators(
 				decor.Name(name, decor.WCSyncWidthR),
 				decor.OnComplete(decor.Percentage(decor.WCSyncWidth), "done"),
 			),
 			mpb.AppendDecorators(
-				decor.OnComplete(decor.EwmaETA(decor.ET_STYLE_GO, 30, decor.WCSyncWidth), ""),
-				decor.EwmaSpeed(decor.SizeB1024(0), "", 30, decor.WCSyncSpace),
+				decor.OnComplete(decor.EwmaETA(decor.ET_STYLE_GO, ewmaAge, decor.WCSyncWidth), ""),
+				decor.EwmaSpeed(decor.SizeB1024(0), "", ewmaAge, decor.WCSyncSpace),
 			),
 		)
-
-		go func() {
-			defer wg.Done()
-			rng := rand.New(rand.NewSource(time.Now().UnixNano()))
-			max := 100 * time.Millisecond
+		rng := rand.New(rand.NewPCG(uint64(i+1), uint64(i+2)))
+		wg.Go(func() {
 			for !bar.Completed() {
 				start := time.Now()
-				time.Sleep(time.Duration(rng.Intn(10)+1) * max / 10)
+				time.Sleep(time.Duration(rng.IntN(10)+1) * maxSleep / 10)
 				bar.EwmaIncrement(time.Since(start))
 			}
-		}()
+		})
 	}
-	// wait for passed wg and for all bars to complete and flush
+
 	p.Wait()
 }

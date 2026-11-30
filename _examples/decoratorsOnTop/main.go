@@ -3,18 +3,22 @@ package main
 import (
 	"fmt"
 	"io"
-	"math/rand"
+	"math/rand/v2"
 	"time"
 
 	"github.com/vbauerster/mpb/v8"
 	"github.com/vbauerster/mpb/v8/decor"
 )
 
+const (
+	total    = 100
+	maxSleep = 100 * time.Millisecond
+)
+
 func main() {
 	p := mpb.New()
 
-	total := 100
-	bar := p.New(int64(total),
+	bar := p.New(total,
 		mpb.NopStyle(), // make main bar style nop, so there are just decorators
 		mpb.BarBtmExtender(nlMiddleware(mpb.BarStyle().Build())), // extend with normal bar on the next line
 		mpb.PrependDecorators(
@@ -29,10 +33,9 @@ func main() {
 		),
 	)
 	// simulating some work
-	max := 100 * time.Millisecond
 	for range total {
 		bar.Increment()
-		time.Sleep(time.Duration(rand.Intn(10)+1) * max / 10)
+		time.Sleep(time.Duration(rand.IntN(10)+1) * maxSleep / 10)
 	}
 	// wait for our bar to complete and flush
 	p.Wait()
