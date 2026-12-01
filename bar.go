@@ -100,10 +100,11 @@ func (b *Bar) ProxyReadSeeker(rs io.ReadSeeker) (io.ReadSeekCloser, error) {
 }
 
 // ProxyWriter wraps io.Writer with metrics required for progress tracking.
-// Panics if `w` is nil. If `w` is io.WriteCloser then calling Close on the
-// returned value will close the underlying writer. If *Bar instance is already
-// completed or aborted then (nil, ErrDone[*Bar]) is returned.
-func (b *Bar) ProxyWriter(w io.Writer) (io.WriteCloser, error) {
+// Note that if any ewma decorator is used ProxyWriter will use its own
+// io.ReaderFrom implementation instead of forwarding. If *Bar instance is
+// already completed or aborted then (nil, ErrDone[*Bar]) is returned.
+// Panics if `w` is nil.
+func (b *Bar) ProxyWriter(w io.Writer) (io.Writer, error) {
 	if w == nil {
 		panic(errors.New("expected non nil io.Writer"))
 	}
