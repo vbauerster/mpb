@@ -69,9 +69,6 @@ func ExampleBar_ProxyReader() {
 	if err != nil {
 		panic(err)
 	}
-	defer func() {
-		_ = proxyReader.Close()
-	}()
 
 	// and copy from reader, ignoring errors
 	_, _ = io.Copy(io.Discard, proxyReader)

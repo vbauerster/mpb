@@ -63,10 +63,11 @@ type renderFrame struct {
 }
 
 // ProxyReader wraps io.Reader with metrics required for progress tracking.
-// Panics if `r` is nil. If `r` is io.ReadCloser then calling Close on the
-// returned value will close the underlying reader. If *Bar instance is already
-// completed or aborted then (nil, ErrDone[*Bar]) is returned.
-func (b *Bar) ProxyReader(r io.Reader) (io.ReadCloser, error) {
+// Note that if any ewma decorator is used ProxyReader will use its own
+// io.WriterTo implementation instead of forwarding. If *Bar instance is
+// already completed or aborted then (nil, ErrDone[*Bar]) is returned.
+// Panics if `r` is nil.
+func (b *Bar) ProxyReader(r io.Reader) (io.Reader, error) {
 	if r == nil {
 		panic(errors.New("expected non nil io.Reader"))
 	}
