@@ -41,7 +41,6 @@ type Progress struct {
 	interceptIO  chan func(io.Writer)
 	renderReq    chan time.Time
 	done         chan struct{}
-	noRenderMode bool
 }
 
 // pState holds bars in its priorityQueue, it gets passed to (*Progress).serve monitor goroutine.
@@ -127,7 +126,6 @@ func NewWithContext(ctx context.Context, options ...ContainerOption) *Progress {
 		p.renderReq = make(chan time.Time)
 		refreshStrategy = (*Progress).autoRefreshListener
 	default:
-		p.noRenderMode = true
 		refreshStrategy = (*Progress).nopRefreshListener
 	}
 
@@ -180,7 +178,7 @@ func (p *Progress) Add(total int64, filler BarFiller, options ...BarOption) (*Ba
 		bar := p.makeBar(bs)
 		if bs.isQueue() {
 			s.queueBars[bs.waitFor] = bar
-		} else if !p.noRenderMode {
+		} else if p.renderReq != nil {
 			s.hm.push(bar, true, nil)
 		}
 		p.bwg.Go(func() {
@@ -330,7 +328,7 @@ func (p *Progress) serve(s *pState) {
 				}
 			}
 		case <-p.done:
-			if !p.noRenderMode && s.hasUnrendered {
+			if s.hasUnrendered && p.renderReq != nil {
 				err := s.render()
 				if err != nil {
 					_, _ = fmt.Fprintln(s.debugOut, err.Error())

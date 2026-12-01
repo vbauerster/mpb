@@ -464,7 +464,7 @@ func (b *Bar) wSyncTable() decorSyncTable {
 }
 
 func (b *Bar) finish() {
-	if b.container.noRenderMode {
+	if b.container.renderReq == nil {
 		b.cancel()
 	} else {
 		// Technically this call isn't required, but if refresh rate is set to
