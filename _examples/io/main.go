@@ -17,24 +17,9 @@ const (
 )
 
 func main() {
-	var total int64 = size * 1024 * 1024
-
-	r, w := io.Pipe()
-
-	go func() {
-		for range 1024 {
-			_, err := io.CopyN(w, crand.Reader, size*1024)
-			if err != nil {
-				panic(err)
-			}
-			time.Sleep(time.Duration(rand.IntN(10)+1) * maxSleep / 10)
-		}
-		_ = w.Close()
-	}()
-
 	p := mpb.New(mpb.WithWidth(60))
 
-	bar := p.New(total,
+	bar := p.New(size*1024*1024,
 		mpb.BarStyle().Rbound("|"),
 		mpb.PrependDecorators(
 			decor.Counters(decor.SizeB1024(0), "% .2f / % .2f"),
@@ -45,20 +30,22 @@ func main() {
 			decor.EwmaSpeed(decor.SizeB1024(0), "% .2f", ewmaAge),
 		),
 	)
-
-	// create proxy reader
-	proxyReader, err := bar.ProxyReader(r)
-	if err != nil {
-		panic(err)
+	pr := func() io.Reader {
+		r, err := bar.ProxyReader(io.LimitReader(crand.Reader, size*1024))
+		if err != nil {
+			panic(err)
+		}
+		return r
 	}
-	defer func() {
-		_ = proxyReader.Close()
-	}()
-
-	// copy from proxyReader, ignoring errors
-	_, err = io.Copy(io.Discard, proxyReader)
-	if err != nil {
-		panic(err)
+	for !bar.Completed() {
+		// copy from proxyReader, ignoring errors
+		_, err := io.Copy(io.Discard, pr())
+		if err != nil {
+			panic(err)
+		}
+		sleep := time.Duration(rand.IntN(10)+1) * maxSleep / 10
+		bar.EwmaIncrBy(0, sleep)
+		time.Sleep(sleep)
 	}
 
 	p.Wait()
