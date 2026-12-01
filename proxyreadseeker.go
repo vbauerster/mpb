@@ -59,7 +59,7 @@ func (x ewmaProxyReadSeeker) Close() error {
 }
 
 func newProxyReadSeeker(b *Bar, rs io.ReadSeeker) io.ReadSeekCloser {
-	if len(b.ewmaDecorators) != 0 {
+	if len(b.ewmaDecorators) > 0 {
 		return ewmaProxyReadSeeker{rs, b}
 	}
 	return proxyReadSeeker{rs, b}
