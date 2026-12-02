@@ -59,8 +59,11 @@ func ExampleBar_ProxyReader() {
 
 	p := mpb.New()
 	bar := p.AddBar(total,
-		mpb.AppendDecorators(
+		mpb.PrependDecorators(
 			decor.CountersKibiByte("% .2f / % .2f"),
+		),
+		mpb.AppendDecorators(
+			decor.EwmaETA(decor.ET_STYLE_GO, 30),
 		),
 	)
 
@@ -71,7 +74,10 @@ func ExampleBar_ProxyReader() {
 	}
 
 	// and copy from reader, ignoring errors
-	_, _ = io.Copy(io.Discard, proxyReader)
+	_, err = io.Copy(io.Discard, proxyReader)
+	if err != nil {
+		panic(err)
+	}
 
 	p.Wait()
 }
