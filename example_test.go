@@ -2,8 +2,10 @@ package mpb_test
 
 import (
 	crand "crypto/rand"
+	"fmt"
 	"io"
 	"math/rand/v2"
+	"strings"
 	"time"
 
 	"github.com/vbauerster/mpb/v8"
@@ -80,4 +82,35 @@ func ExampleBar_ProxyReader() {
 	}
 
 	p.Wait()
+}
+
+func ExampleBar_ProxyWriter() {
+	const source = "some io.Reader stream to be read"
+	p := mpb.New()
+	bar := p.AddBar(int64(len(source)),
+		mpb.PrependDecorators(
+			decor.CountersKibiByte("% .2f / % .2f"),
+		),
+		mpb.AppendDecorators(
+			decor.EwmaETA(decor.ET_STYLE_GO, 30),
+		),
+	)
+	var buf strings.Builder
+	// create proxy writer
+	pw, err := bar.ProxyWriter(&buf)
+	if err != nil {
+		panic(err)
+	}
+	type wrapReader struct {
+		io.Reader
+	}
+	// wrapReader is needed to ensure that pw transforms into io.ReaderFrom
+	// without wrapReader pw will act as io.Writer only
+	_, err = io.Copy(pw, wrapReader{strings.NewReader(source)})
+	if err != nil {
+		panic(err)
+	}
+
+	p.Wait()
+	fmt.Println(buf.String())
 }
