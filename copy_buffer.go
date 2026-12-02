@@ -40,7 +40,7 @@ var errInvalidWrite = errors.New("invalid write result")
 
 // copyBuffer is a shameless copy paste of the same function from std lib's io.go with necessary
 // changes to track ewma counters.
-func copyBuffer(bar *Bar, dst io.Writer, src io.Reader, buf []byte) (written int64, err error) {
+func copyBuffer(dst io.Writer, src io.Reader, buf []byte, bar *Bar) (written int64, err error) {
 	if buf == nil {
 		var size int64 = 32768
 		if l, ok := src.(*io.LimitedReader); ok && size > l.N {

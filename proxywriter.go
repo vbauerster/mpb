@@ -49,7 +49,7 @@ func (x ewmaProxyWriteReaderFrom) Write(p []byte) (int, error) {
 }
 
 func (x ewmaProxyWriteReaderFrom) ReadFrom(r io.Reader) (int64, error) {
-	return copyBuffer(x.bar, x.w, r, nil)
+	return copyBuffer(x.w, r, nil, x.bar)
 }
 
 func newProxyWriter(b *Bar, w io.Writer) io.Writer {
