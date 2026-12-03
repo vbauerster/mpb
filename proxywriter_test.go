@@ -82,8 +82,7 @@ func TestBarProxyWriter(t *testing.T) {
 		if tc.wrapDummy && tc.wrapMulti {
 			t.Fatal("expected either wrapDummy or wrapMulti")
 		}
-		name := fmt.Sprintf("%d:ewma=%t:wrapDummy=%t:wrapMulti=%t:wrapReader=%t", i, tc.ewma, tc.wrapDummy, tc.wrapMulti, tc.wrapReader)
-		t.Run(name, func(t *testing.T) {
+		t.Run(fmt.Sprintf("%d:%+v", i, tc), func(t *testing.T) {
 			bar := p.New(int64(len(content)), mpb.NopStyle(),
 				mpb.AppendDecorators(
 					decor.ConditionalLazy(tc.ewma,

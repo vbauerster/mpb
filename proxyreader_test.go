@@ -17,84 +17,135 @@ func TestBarProxyReader(t *testing.T) {
 	}
 
 	tests := []struct {
-		source     string
+		repeat     int
 		limit      int
 		ewma       bool
 		wrapReader bool
+		wrapProxy  bool
 	}{
+		{},
 		{
-			source: "",
+			repeat: 1,
 		},
 		{
-			source: "s",
+			repeat:    1,
+			ewma:      true,
+			wrapProxy: true,
 		},
 		{
-			source:     "s",
+			repeat:     1,
+			ewma:       true,
+			wrapProxy:  true,
+			wrapReader: true,
+		},
+		{
+			repeat:     1,
 			limit:      1,
 			wrapReader: true,
 		},
 		{
-			source:     "s",
+			repeat:     1,
 			limit:      1,
 			ewma:       true,
 			wrapReader: true,
 		},
 		{
-			source:     "s",
+			repeat:     1,
+			limit:      1,
+			ewma:       true,
+			wrapProxy:  true,
+			wrapReader: true,
+		},
+		{
+			repeat:     1,
 			limit:      2,
 			wrapReader: true,
 		},
 		{
-			source:     "s",
+			repeat:     1,
 			limit:      2,
 			ewma:       true,
 			wrapReader: true,
 		},
 		{
-			source: strings.Repeat("s", 100),
+			repeat:     1,
+			limit:      2,
+			ewma:       true,
+			wrapProxy:  true,
+			wrapReader: true,
 		},
 		{
-			source: strings.Repeat("s", 100),
+			repeat: 100,
+		},
+		{
+			repeat: 100,
 			ewma:   true,
 		},
 		{
-			source:     strings.Repeat("s", 100),
+			repeat:    100,
+			ewma:      true,
+			wrapProxy: true,
+		},
+		{
+			repeat:     100,
 			wrapReader: true,
 		},
 		{
-			source:     strings.Repeat("s", 100),
+			repeat:     100,
 			ewma:       true,
 			wrapReader: true,
 		},
 		{
-			source:     strings.Repeat("s", 100),
-			limit:      55,
+			repeat:     100,
+			ewma:       true,
+			wrapProxy:  true,
+			wrapReader: true,
+		},
+		{
+			repeat:     100,
+			limit:      51,
 			ewma:       true,
 			wrapReader: true,
 		},
 		{
-			source:     strings.Repeat("s", 100),
-			limit:      55,
+			repeat:     100,
+			limit:      51,
+			ewma:       true,
+			wrapProxy:  true,
+			wrapReader: true,
+		},
+		{
+			repeat:     100,
+			limit:      51,
 			wrapReader: true,
 		},
 	}
 
 	p := mpb.New(mpb.WithOutput(io.Discard))
 	for i, tc := range tests {
-		name := fmt.Sprintf("%d:ewma=%t:wrap=%t:limit=%d", i, tc.ewma, tc.wrapReader, tc.limit)
-		t.Run(name, func(t *testing.T) {
+		if tc.limit > 0 && !tc.wrapReader {
+			t.Fatal("expected wrapReader=true on tc.limit > 0")
+		}
+		if tc.wrapProxy && !tc.ewma {
+			t.Fatal("expected both wrapProxy and ewma to be true")
+		}
+		var source string
+		if tc.repeat > 0 {
+			source = strings.Repeat("s", tc.repeat)
+		}
+		t.Run(fmt.Sprintf("%d:%+v", i, tc), func(t *testing.T) {
 			var buf strings.Builder
 			var r io.Reader
 			if tc.wrapReader {
 				if tc.limit > 0 {
-					r = io.LimitReader(strings.NewReader(tc.source), int64(tc.limit))
+					r = io.LimitReader(strings.NewReader(source), int64(tc.limit))
 				} else {
-					r = wrapReader{strings.NewReader(tc.source)}
+					r = wrapReader{strings.NewReader(source)}
 				}
 			} else {
-				r = strings.NewReader(tc.source)
+				r = strings.NewReader(source)
 			}
-			bar := p.New(int64(len(tc.source)), mpb.NopStyle(),
+			bar := p.New(int64(tc.repeat), mpb.NopStyle(),
 				mpb.AppendDecorators(
 					decor.ConditionalLazy(tc.ewma,
 						func() decor.Decorator {
@@ -105,19 +156,22 @@ func TestBarProxyReader(t *testing.T) {
 				),
 			)
 			defer bar.Abort(false)
-			pr, err := bar.ProxyReader(r)
+			r, err := bar.ProxyReader(r)
 			if err != nil {
 				t.Fatal(err)
 			}
-			_, err = io.Copy(&buf, pr)
+			if tc.wrapProxy && tc.ewma {
+				r = wrapReader{r}
+			}
+			_, err = io.Copy(&buf, r)
 			if err != nil {
 				t.Fatal(err)
 			}
-			readLen := cmp.Or(min(tc.limit, len(tc.source)), len(tc.source))
+			readLen := cmp.Or(min(tc.limit, tc.repeat), tc.repeat)
 			if current := bar.Current(); current != int64(readLen) {
-				t.Errorf("expected current=%d, got=%d", len(tc.source), current)
+				t.Errorf("expected current=%d, got=%d", tc.repeat, current)
 			}
-			content := tc.source[:readLen]
+			content := source[:readLen]
 			if s := buf.String(); s != content {
 				t.Error("buf.String() != content")
 			}
