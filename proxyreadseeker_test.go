@@ -105,29 +105,6 @@ func TestProxyReadSeekerSeekEnd(t *testing.T) {
 	p.Wait()
 }
 
-func TestProxyReadSeekerClose(t *testing.T) {
-	p := mpb.New(mpb.WithOutput(io.Discard))
-	total := int64(len(content))
-	bar := p.AddBar(total)
-
-	rc := &readSeekNopCloser{ReadSeeker: strings.NewReader(content)}
-	rs, err := bar.ProxyReadSeeker(rc)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	// Read everything so the bar completes naturally
-	_, _ = io.Copy(io.Discard, rs)
-
-	if err := rs.Close(); err != nil {
-		t.Fatalf("close error: %v", err)
-	}
-	if !rc.closed {
-		t.Error("expected underlying ReadCloser to be closed")
-	}
-	p.Wait()
-}
-
 func TestProxyReadSeekerNilPanics(t *testing.T) {
 	p := mpb.New(mpb.WithOutput(io.Discard))
 	bar := p.AddBar(10)
@@ -158,14 +135,4 @@ func TestProxyReadSeekerDataIntegrity(t *testing.T) {
 		t.Error("proxied content does not match original")
 	}
 	p.Wait()
-}
-
-type readSeekNopCloser struct {
-	io.ReadSeeker
-	closed bool
-}
-
-func (r *readSeekNopCloser) Close() error {
-	r.closed = true
-	return nil
 }

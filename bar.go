@@ -83,11 +83,10 @@ func (b *Bar) ProxyReader(r io.Reader) (io.Reader, error) {
 // tracking. It is the ReadSeeker counterpart of ProxyReader, intended for
 // use cases such as S3 multipart uploads where the AWS SDK requires an
 // io.ReadSeeker. Seek calls reset the bar's current value to the new absolute
-// offset so the bar stays in sync after retries or rewinds. Panics if `rs` is
-// nil. If `rs` is io.ReadCloser then calling Close on the returned value will
-// close the underlying reader. If *Bar instance is already completed or aborted
-// then (nil, ErrDone[*Bar]) is returned.
-func (b *Bar) ProxyReadSeeker(rs io.ReadSeeker) (io.ReadSeekCloser, error) {
+// offset so the bar stays in sync after retries or rewinds. If *Bar instance
+// is already completed or aborted then (nil, ErrDone[*Bar]) is returned.
+// Panics if `rs` is nil.
+func (b *Bar) ProxyReadSeeker(rs io.ReadSeeker) (io.ReadSeeker, error) {
 	if rs == nil {
 		panic(errors.New("expected non nil io.ReadSeeker"))
 	}
