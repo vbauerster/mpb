@@ -79,6 +79,15 @@ func (b *Bar) ProxyReader(r io.Reader) (io.Reader, error) {
 	}
 }
 
+// JustProxyReader is same as (*Bar).ProxyReader but panics on error.
+func (b *Bar) JustProxyReader(r io.Reader) io.Reader {
+	r, err := b.ProxyReader(r)
+	if err != nil {
+		panic(err)
+	}
+	return r
+}
+
 // ProxyReadSeeker wraps io.ReadSeeker with metrics required for progress
 // tracking. It is the ReadSeeker counterpart of ProxyReader, intended for
 // use cases such as S3 multipart uploads where the AWS SDK requires an
@@ -98,6 +107,15 @@ func (b *Bar) ProxyReadSeeker(rs io.ReadSeeker) (io.ReadSeeker, error) {
 	}
 }
 
+// JustProxyReadSeeker is same as (*Bar).ProxyReadSeeker but panics on error.
+func (b *Bar) JustProxyReadSeeker(rs io.ReadSeeker) io.ReadSeeker {
+	rs, err := b.ProxyReadSeeker(rs)
+	if err != nil {
+		panic(err)
+	}
+	return rs
+}
+
 // ProxyWriter wraps io.Writer with metrics required for progress tracking.
 // Note that if any ewma decorator is used ProxyWriter will use its own
 // io.ReaderFrom implementation instead of forwarding. If *Bar instance is
@@ -113,6 +131,15 @@ func (b *Bar) ProxyWriter(w io.Writer) (io.Writer, error) {
 	default:
 		return newProxyWriter(b, w), nil
 	}
+}
+
+// JustProxyWriter is same as (*Bar).ProxyWriter but panics on error.
+func (b *Bar) JustProxyWriter(w io.Writer) io.Writer {
+	w, err := b.ProxyWriter(w)
+	if err != nil {
+		panic(err)
+	}
+	return w
 }
 
 // ID returns id of the bar.

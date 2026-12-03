@@ -30,16 +30,9 @@ func main() {
 			decor.EwmaSpeed(decor.SizeB1024(0), "% .2f", ewmaAge),
 		),
 	)
-	pr := func() io.Reader {
-		r, err := bar.ProxyReader(io.LimitReader(crand.Reader, size*1024))
-		if err != nil {
-			panic(err)
-		}
-		return r
-	}
 	for !bar.Completed() {
 		// copy from proxyReader, ignoring errors
-		_, err := io.Copy(io.Discard, pr())
+		_, err := io.Copy(io.Discard, bar.JustProxyReader(io.LimitReader(crand.Reader, size*1024)))
 		if err != nil {
 			panic(err)
 		}
