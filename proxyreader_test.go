@@ -122,6 +122,8 @@ func TestBarProxyReader(t *testing.T) {
 	}
 
 	p := mpb.New(mpb.WithOutput(io.Discard))
+	seen := make(map[string]bool)
+
 	for i, tc := range tests {
 		if tc.limit > 0 && !tc.wrapReader {
 			t.Fatal("expected wrapReader=true on tc.limit > 0")
@@ -129,11 +131,17 @@ func TestBarProxyReader(t *testing.T) {
 		if tc.wrapProxy && !tc.ewma {
 			t.Fatal("expected both wrapProxy and ewma to be true")
 		}
+		name := fmt.Sprintf("%+v", tc)
+		if !seen[name] {
+			seen[name] = true
+		} else {
+			t.Fatalf("dup test: %s", name)
+		}
 		var source string
 		if tc.repeat > 0 {
 			source = strings.Repeat("s", tc.repeat)
 		}
-		t.Run(fmt.Sprintf("%d:%+v", i, tc), func(t *testing.T) {
+		t.Run(fmt.Sprintf("%d:%s", i, name), func(t *testing.T) {
 			var buf strings.Builder
 			var r io.Reader
 			if tc.wrapReader {

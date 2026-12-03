@@ -78,11 +78,19 @@ func TestBarProxyWriter(t *testing.T) {
 	}
 
 	p := mpb.New(mpb.WithOutput(io.Discard))
+	seen := make(map[string]bool)
+
 	for i, tc := range tests {
 		if tc.wrapDummy && tc.wrapMulti {
 			t.Fatal("expected either wrapDummy or wrapMulti")
 		}
-		t.Run(fmt.Sprintf("%d:%+v", i, tc), func(t *testing.T) {
+		name := fmt.Sprintf("%+v", tc)
+		if !seen[name] {
+			seen[name] = true
+		} else {
+			t.Fatalf("dup test: %s", name)
+		}
+		t.Run(fmt.Sprintf("%d:%s", i, name), func(t *testing.T) {
 			bar := p.New(int64(len(content)), mpb.NopStyle(),
 				mpb.AppendDecorators(
 					decor.ConditionalLazy(tc.ewma,
