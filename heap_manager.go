@@ -3,7 +3,6 @@ package mpb
 import (
 	"cmp"
 	"container/heap"
-	"errors"
 	"iter"
 	"sync"
 
@@ -154,9 +153,6 @@ func (m barHeapClient) push(bar *Bar, sync bool, offload chan<- heapRequest) {
 }
 
 func (m barHeapClient) render(width int, offload <-chan heapRequest) iter.Seq[*Bar] {
-	if offload == nil {
-		panic(errors.New("expected non nil offload chan heapRequest"))
-	}
 	seqCh := make(chan iter.Seq[*Bar], 1)
 	m <- heapRequest{cmd: h_render, data: renderData{
 		width:   width,
