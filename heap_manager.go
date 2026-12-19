@@ -149,14 +149,7 @@ func (m barHeapClient) push(bar *Bar, sync bool, offload chan<- heapRequest) {
 	}}
 	select {
 	case m <- req:
-	default:
-		if offload != nil {
-			offload <- req
-		} else {
-			bar.container.bwg.Go(func() {
-				m <- req
-			})
-		}
+	case offload <- req:
 	}
 }
 
