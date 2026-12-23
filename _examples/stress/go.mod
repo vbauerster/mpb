@@ -12,8 +12,8 @@ require (
 	github.com/acarl005/stripansi v0.0.0-20180116102854-5a71ef0e047d // indirect
 	github.com/clipperhouse/uax29/v2 v2.7.0 // indirect
 	github.com/felixge/fgprof v0.9.5 // indirect
-	github.com/google/pprof v0.0.0-20261202234627-4b15199a2382 // indirect
-	github.com/mattn/go-runewidth v0.0.31 // indirect
-	github.com/vbauerster/cupwriter v0.0.5 // indirect
-	golang.org/x/sys v0.50.0 // indirect
+	github.com/google/pprof v0.0.0-20261213200306-ca7c90aa472b // indirect
+	github.com/mattn/go-runewidth v0.0.34 // indirect
+	github.com/vbauerster/cupwriter v0.0.6 // indirect
+	golang.org/x/sys v0.51.0 // indirect
 )
