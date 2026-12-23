@@ -4,7 +4,7 @@ go 1.26.0
 
 require (
 	github.com/pkg/profile v1.7.0
-	github.com/vbauerster/mpb/v8 v8.17.0
+	github.com/vbauerster/mpb/v8 v8.17.1
 )
 
 require (
